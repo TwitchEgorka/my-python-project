@@ -1,43 +1,46 @@
-from app.db.db import SessionLocal
-from app.db import crud
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, HTTPException
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.db.db import Base, engine
+from app.api import books, categories
 
 
-def main():
-    db = SessionLocal()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Создаём таблицы, если их ещё нет
+    Base.metadata.create_all(bind=engine)
+    yield
 
+
+app = FastAPI(
+    title="Book Catalog API",
+    description="REST API для работы с книгами и категориями",
+    version="1.0.0",
+    lifespan=lifespan,
+)
+
+
+# Подключаем роутеры
+app.include_router(categories.router)
+app.include_router(books.router)
+
+
+@app.get("/health", tags=["Health"])
+def health_check():
     try:
-        categories = crud.get_categories(db)
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
 
-        print("=" * 60)
-        print("             КАТАЛОГ КНИГ")
-        print("=" * 60)
+        return {
+            "status": "ok",
+            "database": "connected",
+        }
 
-        if not categories:
-            print("В базе данных пока нет категорий.")
-            return
-
-        for category in categories:
-            print(f"\nКАТЕГОРИЯ: {category.title}")
-            print("-" * 60)
-
-            books = crud.get_books_by_category(
-                db,
-                category.id,
-            )
-
-            for book in books:
-                print(f"Название: {book.title}")
-                print(f"Описание: {book.description}")
-                print(f"Цена: {book.price:.2f} руб.")
-                print(f"Ссылка: {book.url or 'не указана'}")
-                print("-" * 40)
-
-        print("\nВсего категорий:", len(categories))
-        print("Всего книг:", len(crud.get_books(db)))
-
-    finally:
-        db.close()
-
-
-if __name__ == "__main__":
-    main()
+    except SQLAlchemyError as error:
+        raise HTTPException(
+            status_code=503,
+            detail="Database connection failed",
+        ) from error

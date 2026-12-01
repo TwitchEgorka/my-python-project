@@ -75,3 +75,47 @@
 - Read — чтение.
 - Update — обновление.
 - Delete — удаление.
+
+## FastAPI REST API
+
+В проекте реализован REST API для управления книгами и категориями.
+
+### Технологии
+- FastAPI
+- Uvicorn
+- PostgreSQL
+- SQLAlchemy
+- Pydantic
+
+### Запуск API
+
+Активируйте виртуальное окружение:
+
+    source venv/bin/activate
+
+Установите зависимости:
+
+    pip install -r requirements.txt
+
+Запустите сервер:
+
+    uvicorn app.main:app --reload
+
+### Документация API
+
+После запуска доступны:
+
+- Swagger: http://127.0.0.1:8000/docs
+- Проверка сервера: http://127.0.0.1:8000/health
+
+### Возможности API
+
+- CRUD для книг.
+- CRUD для категорий.
+- Фильтрация книг по category_id.
+- Проверка существования категорий.
+- Работа с PostgreSQL через SQLAlchemy.
+
+### Примеры
+
+Скриншоты работы API находятся в папке examples/.
